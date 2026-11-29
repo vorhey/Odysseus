@@ -6323,3 +6323,27 @@ msgstr "Still open in a program: left as is"
 
 msgid "Des éléments sont gardés en double"
 msgstr "Some items were kept twice"
+
+msgid "Glisser pour choisir les couleurs (ou flèches du clavier)"
+msgstr "Drag to choose the colors (or use the arrow keys)"
+
+msgid "Dégradé de couleur"
+msgstr "Color gradient"
+
+msgid "Teinte la fenêtre et la couleur d'accentuation, par-dessus le thème"
+msgstr "Tints the window and the accent color, on top of the theme"
+
+msgid "Retirer une couleur"
+msgstr "Remove a color"
+
+msgid "Ajouter une couleur"
+msgstr "Add a color"
+
+msgid "Changer l'harmonie des couleurs"
+msgstr "Change the color harmony"
+
+msgid "Intensité du dégradé"
+msgstr "Gradient strength"
+
+msgid "Couleurs du dégradé"
+msgstr "Gradient colors"

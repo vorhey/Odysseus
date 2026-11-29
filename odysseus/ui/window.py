@@ -41,6 +41,7 @@ class MainWindow(FileActions, ArchiveActions, ToolActions, Adw.ApplicationWindow
         if settings["window_maximized"]:
             self.maximize()             # avant l'affichage : la fenêtre s'ouvre directement maximisée
         self.add_css_class("odysseus-window")
+        self.add_css_class("odysseus-tinted")       # dégradé de couleur (Préférences), sinon sans effet
         self.undo_stack: list = []
         self.redo_stack: list = []
         self.progress_window: Optional[ProgressWindow] = None
