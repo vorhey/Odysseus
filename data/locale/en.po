@@ -6109,3 +6109,27 @@ msgid "… et {0} autre"
 msgid_plural "… et {0} autres"
 msgstr[0] "… and {0} more"
 msgstr[1] "… and {0} more"
+
+msgid "Glisser pour choisir les couleurs (ou flèches du clavier)"
+msgstr "Drag to choose the colors (or use the arrow keys)"
+
+msgid "Dégradé de couleur"
+msgstr "Color gradient"
+
+msgid "Teinte la fenêtre et la couleur d'accentuation, par-dessus le thème"
+msgstr "Tints the window and the accent color, on top of the theme"
+
+msgid "Retirer une couleur"
+msgstr "Remove a color"
+
+msgid "Ajouter une couleur"
+msgstr "Add a color"
+
+msgid "Changer l'harmonie des couleurs"
+msgstr "Change the color harmony"
+
+msgid "Intensité du dégradé"
+msgstr "Gradient strength"
+
+msgid "Couleurs du dégradé"
+msgstr "Gradient colors"

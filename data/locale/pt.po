@@ -6154,3 +6154,27 @@ msgid "… et {0} autre"
 msgid_plural "… et {0} autres"
 msgstr[0] "… e mais {0}"
 msgstr[1] "… e mais {0}"
+
+msgid "Glisser pour choisir les couleurs (ou flèches du clavier)"
+msgstr "Arraste para escolher as cores (ou use as setas do teclado)"
+
+msgid "Dégradé de couleur"
+msgstr "Degradê de cores"
+
+msgid "Teinte la fenêtre et la couleur d'accentuation, par-dessus le thème"
+msgstr "Tinge a janela e a cor de destaque, por cima do tema"
+
+msgid "Retirer une couleur"
+msgstr "Remover uma cor"
+
+msgid "Ajouter une couleur"
+msgstr "Adicionar uma cor"
+
+msgid "Changer l'harmonie des couleurs"
+msgstr "Alterar a harmonia das cores"
+
+msgid "Intensité du dégradé"
+msgstr "Intensidade do degradê"
+
+msgid "Couleurs du dégradé"
+msgstr "Cores do degradê"
