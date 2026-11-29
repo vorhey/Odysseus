@@ -23,6 +23,11 @@ DEFAULTS: dict[str, Any] = {
     "sort_reverse": False,
     "list_columns": ["size", "type", "date"],   # colonnes facultatives visibles (+ perms, owner, duration)
     "column_order": ["size", "type", "date", "perms", "owner", "duration"],   # ordre (sélecteur de colonnes)
+    "tint": False,                  # dégradé de couleur de la fenêtre (comme Zen Browser)
+    "tint_angle": 255.0,            # point principal sur le disque : teinte (degrés)…
+    "tint_radius": 0.6,             # … et distance au centre (0 à 1), qui donne la clarté
+    "tint_harmony": "analogous",    # nombre de points et leur écart (tint.HARMONIES)
+    "tint_strength": 18,            # part de la couleur mêlée au fond du thème (%)
     "single_click": False,
     "dnd_hover_open": True,         # glisser au-dessus d'un dossier l'ouvre après un temps (Nautilus)
     "type_ahead": False,            # taper au clavier : aller au fichier (Nemo, Thunar) au lieu de rechercher

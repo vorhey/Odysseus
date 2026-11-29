@@ -46,7 +46,7 @@ sys.excepthook = hook
 from odysseus.app import OdysseusApp  # noqa: E402
 from odysseus.ui.jobs import manager  # noqa: E402
 from odysseus.i18n import ntr, tr  # noqa: E402
-from odysseus.settings import settings  # noqa: E402
+from odysseus.settings import DEFAULTS, settings  # noqa: E402
 
 D = os.path.join(TMP, "data")
 os.makedirs(os.path.join(D, "dossier A", "sous"))
@@ -675,6 +675,95 @@ def couleurs(win):
     win.activate_action("win.folder-restore", None)
     yield pump(0.3)
     check(not folder_colors.read(os.path.join(D, "dossier A")), "couleur par défaut")
+
+
+@step
+def degrade_couleur(win):
+    """Dégradé de couleur : coupé par défaut, appliqué et retiré sans redémarrage ; disque des
+    couleurs (glisser, boutons) ; aucune erreur dans la feuille de style fabriquée."""
+    from odysseus import tint
+    from odysseus.ui import color_pad, dialogs
+    provider = dialogs._tint_provider
+    bad = []
+    handler = provider.connect("parsing-error", lambda _p, _s, e: bad.append(e.message))
+    check(not settings["tint"] and not provider.to_string().strip(), "dégradé coupé par défaut")
+    check(win.has_css_class("odysseus-tinted"), "fenêtre principale prête pour le dégradé")
+    switch, picker, strength = dialogs._tint_rows()
+    pad = picker.pad
+    check(not picker.get_sensitive() and not strength.get_sensitive(), "réglages grisés, dégradé coupé")
+    # le disque affiché pour de vrai (dessin compris)
+    shown = Gtk.Window(transient_for=win)
+    group = Adw.PreferencesGroup()
+    for row in (switch, picker, strength):
+        group.add(row)
+    shown.set_child(group)
+    shown.present()
+    switch.set_active(True)
+    yield pump(0.4)
+    css = provider.to_string()
+    check(settings["tint"] and css.count("radial-gradient") >= 2 and "accent_bg_color" in css,
+          "dégradé à trois couleurs appliqué")
+    check(picker.get_sensitive() and strength.get_sensitive(), "réglages actifs, dégradé en marche")
+    check(pad.get_width() > 0 and len(pad.dot_positions()) == 3, "disque affiché, trois points")
+    strength.set_value(35)
+    yield pump(0.2)
+    check(settings["tint_strength"] == 35 and provider.to_string() != css, "intensité suivie en direct")
+    css = provider.to_string()
+    # glisser le point principal : les autres le suivent, réglages écrits au relâchement
+    x, y = pad.dot_positions()[0]
+    centre = color_pad.MARGIN + color_pad.SIZE / 2
+    pad._drag_begin(None, x, y)
+    pad._drag_update(None, centre + 60 - x, centre - y)
+    yield pump(0.2)
+    check(settings["tint_angle"] == 0 and settings["tint_radius"] == 0.5 and provider.to_string() != css,
+          f"aperçu pendant le glisser ({settings['tint_angle']}, {settings['tint_radius']})")
+    pad._drag_end(None, 0, 0)
+    import json
+    from odysseus.settings import CONFIG_FILE
+    with open(CONFIG_FILE, encoding="utf-8") as fh:
+        saved = json.load(fh)
+    check(saved["tint_angle"] == 0 and saved["tint_radius"] == 0.5, "position retenue au relâchement")
+    angles = [a for a, _r in tint.dots(0, 0.5, "analogous")]
+    check(angles == [0, 50, 310], "les autres points suivent le principal")
+    # glisser un point secondaire : l'ensemble tourne, le point reste sous le pointeur
+    x, y = pad.dot_positions()[1]
+    tx, ty = (v + color_pad.MARGIN for v in tint.position(140, 0.5, color_pad.SIZE))
+    pad._drag_begin(None, x, y)
+    pad._drag_update(None, tx - x, ty - y)
+    pad._drag_end(None, tx - x, ty - y)
+    check(abs(settings["tint_angle"] - 90) < 0.2, f"point secondaire tenu ({settings['tint_angle']})")
+    before = settings["tint_angle"], settings["tint_radius"]
+    x, y = pad.dot_positions()[2]
+    pad._drag_begin(None, x + 3, y)
+    pad._drag_end(None, 0, 0)
+    check((settings["tint_angle"], settings["tint_radius"]) == before, "simple clic sur un point : rien ne bouge")
+    check(not picker.add.get_sensitive() and picker.remove.get_sensitive(), "trois couleurs au plus")
+    picker.cycle.emit("clicked")
+    check(settings["tint_harmony"] == "triadic", f"harmonie suivante ({settings['tint_harmony']})")
+    picker.remove.emit("clicked")
+    picker.remove.emit("clicked")
+    yield pump(0.2)
+    check(settings["tint_harmony"] == "floating" and len(pad.dot_positions()) == 1
+          and "radial-gradient" not in provider.to_string(), "une seule couleur")
+    check(not picker.remove.get_sensitive() and not picker.cycle.get_sensitive(), "boutons grisés à une couleur")
+    picker.add.emit("clicked")
+    check(settings["tint_harmony"] == "complementary", "deuxième couleur ajoutée")
+    switch.set_active(False)
+    yield pump(0.3)
+    check(not provider.to_string().strip(), "dégradé coupé : retour au thème, sans redémarrage")
+    check(not bad, f"feuille de style du dégradé sans erreur ({bad})")
+    provider.disconnect(handler)
+    shown.destroy()
+    for key in ("tint_angle", "tint_radius", "tint_harmony", "tint_strength"):
+        settings[key] = DEFAULTS[key]
+
+
+def _walk(widget):
+    yield widget
+    c = widget.get_first_child()
+    while c is not None:
+        yield from _walk(c)
+        c = c.get_next_sibling()
 
 
 @step

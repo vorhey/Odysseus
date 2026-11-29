@@ -273,6 +273,7 @@ class ArchiveWindow(Adw.ApplicationWindow):
     def __init__(self, app, path: str, host=None):
         super().__init__(application=app, default_width=1000, default_height=650)
         self.add_css_class("archive-browser")
+        self.add_css_class("odysseus-tinted")
         self.archive_file = os.path.abspath(path)
         self.host = host
         self.password = session_passwords.get(self.archive_file, "")

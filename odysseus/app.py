@@ -70,8 +70,9 @@ class OdysseusApp(Adw.Application):
         icons = os.path.join(DATA_DIR, "icons")
         if os.path.isdir(icons):
             Gtk.IconTheme.get_for_display(display).add_search_path(icons)
-        from .ui.dialogs import apply_theme
+        from .ui.dialogs import apply_theme, apply_tint
         apply_theme()
+        apply_tint()
         # une opération en cours garde l'application en vie, même sans fenêtre : fermer la fenêtre
         # principale puis celle d'une archive, ou des Propriétés ouvertes depuis le bureau pendant
         # « Changer les permissions des fichiers inclus », tuait l'opération sans question
@@ -104,6 +105,7 @@ class OdysseusApp(Adw.Application):
         self._fm1 = None
         self._file_manager1(settings["dbus_file_manager"])
         settings.connect(lambda key, value: key == "dbus_file_manager" and self._file_manager1(value))
+        settings.connect(lambda key, _value: key.startswith("tint") and apply_tint())
 
     def _file_manager1(self, enabled: bool):
         """« Afficher dans le dossier » : nom D-Bus pris ou rendu tout de suite, fichier de service

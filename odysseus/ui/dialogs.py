@@ -5,12 +5,13 @@ from __future__ import annotations
 
 import os
 
-from gi.repository import Adw, Gio, GLib, GObject, Gtk
+from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk
 
-from .. import features
+from .. import features, tint
 from ..i18n import LANGUAGE_NAMES, ntr, tr
 from ..settings import settings
 from ..defaultapp import set_default_app
+from .color_pad import ColorPad
 from .common import DialogWindow, combo_row, shown, toast
 
 
@@ -21,12 +22,102 @@ def apply_theme():
     }.get(settings["theme"], Adw.ColorScheme.DEFAULT))
 
 
+_tint_provider = None
+_tint_pending = 0
+
+
+def apply_tint():
+    """Dégradé de couleur : un seul fournisseur CSS, au-dessus du thème de l'utilisateur, rechargé à
+    chaque réglage (vide quand le dégradé est coupé : tout revient au thème)."""
+    global _tint_provider
+    if _tint_provider is None:
+        _tint_provider = Gtk.CssProvider()
+        Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), _tint_provider,
+                                                  Gtk.STYLE_PROVIDER_PRIORITY_USER + 1)
+    css = ""
+    if settings["tint"]:
+        css = tint.make_css(settings["tint_angle"], settings["tint_radius"], settings["tint_harmony"],
+                            settings["tint_strength"], variables=Gtk.get_minor_version() >= 16)
+    _tint_provider.load_from_string(css)
+
+
+def _apply_tint_soon():
+    """Pendant un glisser sur le disque : au plus un rechargement tous les 40 ms."""
+    global _tint_pending
+    if _tint_pending:
+        return
+
+    def run():
+        global _tint_pending
+        _tint_pending = 0
+        apply_tint()
+        return False
+    _tint_pending = GLib.timeout_add(40, run)
+
+
 def _switch(title: str, key: str, subtitle: str = "") -> Adw.SwitchRow:
     row = Adw.SwitchRow(title=title, active=bool(settings[key]))
     if subtitle:
         row.set_subtitle(subtitle)
     row.connect("notify::active", lambda r, *_: settings.__setitem__(key, r.get_active()))
     return row
+
+
+def _tint_rows() -> list:
+    """Dégradé de couleur : interrupteur, disque des couleurs et intensité (grisés s'il est coupé)."""
+    switch = _switch(tr("Dégradé de couleur"), "tint",
+                     tr("Teinte la fenêtre et la couleur d'accentuation, par-dessus le thème"))
+
+    def moved(angle: float, radius: float, done: bool):
+        if done:
+            settings["tint_angle"] = angle
+            settings["tint_radius"] = radius
+        else:       # aperçu sans écrire le fichier des réglages à chaque mouvement
+            settings.data.update(tint_angle=angle, tint_radius=radius)
+            _apply_tint_soon()
+
+    pad = ColorPad(settings["tint_angle"], settings["tint_radius"], settings["tint_harmony"], moved)
+
+    def button(icon: str, tip: str, change) -> Gtk.Button:
+        b = Gtk.Button(icon_name=icon, tooltip_text=tip, css_classes=["flat", "circular"])
+
+        def clicked(*_):
+            pad.set_harmony(change(pad.harmony))
+            settings["tint_harmony"] = pad.harmony
+            sync()
+        b.connect("clicked", clicked)
+        return b
+
+    remove = button("list-remove-symbolic", tr("Retirer une couleur"), tint.remove_dot)
+    add = button("list-add-symbolic", tr("Ajouter une couleur"), tint.add_dot)
+    cycle = button("view-refresh-symbolic", tr("Changer l'harmonie des couleurs"), tint.next_harmony)
+
+    def sync():
+        harmony = pad.harmony
+        remove.set_sensitive(tint.remove_dot(harmony) != harmony)
+        add.set_sensitive(tint.add_dot(harmony) != harmony)
+        cycle.set_sensitive(tint.next_harmony(harmony) != harmony)
+    if pad.harmony not in tint.HARMONIES:           # réglage retouché à la main
+        pad.set_harmony(tint.DEFAULT_HARMONY)
+    sync()
+
+    buttons = Gtk.Box(spacing=12, halign=Gtk.Align.CENTER)
+    for b in (remove, add, cycle):
+        buttons.append(b)
+    box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, margin_top=6, margin_bottom=10)
+    box.append(pad)
+    box.append(buttons)
+    picker = Adw.PreferencesRow(title=tr("Couleurs du dégradé"), activatable=False, child=box)
+    picker.pad, picker.add, picker.remove, picker.cycle = pad, add, remove, cycle
+
+    strength = Adw.SpinRow.new_with_range(tint.STRENGTH_MIN, tint.STRENGTH_MAX, 1)
+    strength.set_title(tr("Intensité du dégradé"))
+    strength.set_value(settings["tint_strength"])
+    strength.connect("notify::value",
+                     lambda r, *_: settings.__setitem__("tint_strength", int(r.get_value())))
+    for row in (picker, strength):
+        switch.bind_property("active", row, "sensitive", GObject.BindingFlags.SYNC_CREATE)
+    return [switch, picker, strength]
 
 
 def _lock_switch(row: Adw.SwitchRow):
@@ -187,6 +278,8 @@ class PreferencesDialog(Adw.PreferencesWindow):
             apply_theme()
         theme.connect("notify::selected", set_theme)
         g.add(theme)
+        for row in _tint_rows():
+            g.add(row)
         langs = list(LANGUAGE_NAMES)
         lang = combo_row(tr("Langue"), [tr("Langue du système")] + [LANGUAGE_NAMES[k] for k in langs[1:]],
                          langs.index(settings["language"]) if settings["language"] in langs else 0,

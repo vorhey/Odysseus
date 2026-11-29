@@ -33,6 +33,18 @@ Gestionnaire de fichiers GTK4 / libadwaita en Python, look Nautilus, intégrant 
 - Suivre le thème GTK du système : `data/base.css` ne fait que de la mise en page, aucune couleur fixe.
   La zone des fichiers utilise le fond / texte de la fenêtre (pas `view`), classe `nautilus-list-view`,
   lignes de liste compactes (~35 px).
+  Seule exception, en option et coupée par défaut : « Dégradé de couleur » (Préférences → Apparence, comme Zen
+  Browser ; `odysseus/tint.py` sans GTK, `dialogs.apply_tint` : un seul fournisseur CSS à USER+1, vidé quand
+  c'est coupé). Fonds limités aux fenêtres `odysseus-tinted` (principale, archive) : les dialogues gardent le
+  thème. L'accentuation, elle, change partout. Barre latérale sans fond propre : un seul dégradé continu (la
+  première version, à demi grise, semblait l'avoir oubliée) ; fenêtre étroite, elle passe par-dessus les
+  fichiers avec la classe `background` au lieu de `sidebar-pane` : opaque, même dégradé. Deux générations : libadwaita 1.5 lit `@define-color`, 1.6+
+  (GTK 4.16) les variables CSS — celle d'Ubuntu 26.04 (Yaru) les pose en dur —, émises seulement là (GTK 4.14
+  ne les connaît pas). Choix des couleurs comme Zen (`ui/color_pad.py`, idée reprise, pas le code MPL) : disque,
+  angle = teinte, distance = clarté (20 à 90 %), un point principal + deux au plus placés selon une harmonie aux
+  angles de Zen (`tint.HARMONIES`) ; prendre un point secondaire fait tourner l'ensemble. Réglages
+  `tint_angle` / `tint_radius` / `tint_harmony`, écrits au relâchement (pendant le glisser : `settings.data` +
+  rechargement groupé). Testé : `test_tint`, `degrade_couleur` d'ui_smoke. Rendu 1.5 pas encore vu (Zorin).
 - Dialogues : de vraies fenêtres comme Nautilus 46, pour que le thème du système (fond, transparence,
   bordure) s'y applique — `common.AlertDialog` (Adw.MessageDialog), `common.DialogWindow` (remplace
   Adw.Dialog, même usage), `Adw.PreferencesWindow`, `Adw.AboutWindow`. Jamais Adw.Dialog /
